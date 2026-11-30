@@ -1,7 +1,6 @@
 """Terrain, routing, local movement and route failure contracts."""
 
 import unittest
-from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock
 
@@ -23,7 +22,7 @@ from autonomous_controller.scripted_demo import _run_battle_loop
 from autonomous_controller.walkable_map import RomPassability
 from autonomous_controller.world_graph import WorldGraph
 from memory_state.game_state import PokemonGameState
-from scratch.navigation_regression import verify_expected_block
+from scripts.navigation_regression import verify_expected_block
 
 
 class TerrainTests(unittest.TestCase):
@@ -212,7 +211,7 @@ def test_story_gate_requires_exact_failure(subtests):
 
 
 def test_npc_interaction_rechecks_target_before_confirming(subtests):
-    for scenario in ("dialogue", "hidden", "moving", "no_path", "missing"):
+    for scenario in ("dialogue", "hidden", "moving", "no_path", "missing", "moved_during_approach"):
         with subtests.test(scenario=scenario):
             nav = AutonomousController.__new__(AutonomousController)
             obj = {
@@ -235,11 +234,23 @@ def test_npc_interaction_rechecks_target_before_confirming(subtests):
             nav.interrupt = Mock()
             nav._map_id = lambda: 40
             nav._warp_tiles = lambda: {(5, 11)}
+
+            def approach_position():
+                current = nav.gs.map_objects[0]
+                return current["x"], current["y"] + 1
+
             nav._plan_path = lambda position, forbidden: (
-                [] if position == (5, 3) and scenario != "no_path" else None
+                [] if position == approach_position() and scenario != "no_path" else None
             )
-            nav._pos = lambda: (5, 3)
-            nav.navigate_to_tile = Mock(return_value=True)
+            nav._pos = approach_position
+
+            def navigate(*args, **kwargs):
+                if scenario == "moved_during_approach" and nav.navigate_to_tile.call_count == 1:
+                    nav.gs.map_objects = [{**obj, "x": obj["x"] + 2}]
+                    return False
+                return True
+
+            nav.navigate_to_tile = Mock(side_effect=navigate)
 
             def press(button):
                 if button == WindowEvent.PRESS_BUTTON_A:
@@ -250,19 +261,21 @@ def test_npc_interaction_rechecks_target_before_confirming(subtests):
                 with pytest.raises(ValueError):
                     nav.interact(5)
             else:
-                assert nav.interact(5) is (scenario == "dialogue")
+                assert nav.interact(5) is (scenario in ("dialogue", "moved_during_approach"))
             confirmations = [
                 c for c in nav.press.call_args_list if c.args[0] == WindowEvent.PRESS_BUTTON_A
             ]
-            assert len(confirmations) == (1 if scenario == "dialogue" else 0)
+            assert len(confirmations) == (
+                1 if scenario in ("dialogue", "moved_during_approach") else 0
+            )
             assert nav.navigate_to_tile.call_count <= 3
             nav.interrupt.wait_for_control.assert_not_called()
 
 
 @pytest.mark.integration
-def test_oak_parcel_delivery_through_interaction():
-    root = Path(__file__).resolve().parents[1]
-    rom, save = root / "Pokemon_Red/Red.gb", root / "saves/oak-room-battle.state"
+def test_oak_parcel_delivery_through_interaction(game_assets):
+    rom, fixtures = game_assets
+    save = fixtures / "oak-room-battle.state"
     if not rom.exists() or not save.exists():
         pytest.skip("Local ROM and Oak-room save required")
     from autonomous_controller.game_data import validate_rom

@@ -1,7 +1,7 @@
 [project]
 name = "deepred"
 version = "0.1.0"
-description = "RAM-aware autonomous navigation and gameplay for Pokemon Red using PyBoy"
+description = "RAM-driven Pokemon Red controller framework with human and local LLM interfaces"
 readme = "README.md"
 requires-python = ">=3.11,<3.12"
 dependencies = [
@@ -34,7 +34,7 @@ select = ["E4", "E7", "E9", "F", "I"]
 
 [tool.ruff.lint.per-file-ignores]
 # Standalone diagnostics add the project root before importing its modules.
-"scratch/*.py" = ["E402"]
+"scripts/*.py" = ["E402"]
 "setup-files/*.py" = ["E402"]
 
 [tool.pytest.ini_options]

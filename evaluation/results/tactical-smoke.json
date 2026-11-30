@@ -1,0 +1,2110 @@
+{
+  "date": "2026-11-30",
+  "kind": "development smoke test",
+  "scope": "Four successive checkpoints from one level-3 Caterpie encounter; one rollout per policy and checkpoint.",
+  "finding": "All policies won all four. Gemini and the script used eight decisions each; Gemini used one fewer Potion. No general strategy or statistical-significance claim.",
+  "natural_setup": "Scripted gameplay inputs delivered the parcel, caught Spearow and Rattata, trained Charmander, reached Pewter, healed and bought Potions. No RAM edits. Setup was not LLM planning.",
+  "limitations": [
+    "Correlated developmental checkpoints, not held-out independent trials.",
+    "Level-11 Charmander substantially outlevels level-3 Caterpie.",
+    "Tail Whip used to create damage conditions also lowered the enemy's Defense.",
+    "No recoil/residual damage in these fixtures; first-faint oracle is not validated for delayed double knockouts or trainer teams.",
+    "Runtime code and data are hashed. ROMs, checkpoints and full traces are private; exact checkpoint replay requires those local assets."
+  ],
+  "reported_model_versions": [
+    "gemini-3.5-flash-lite"
+  ],
+  "source_manifest_sha256": "5810e8283682751cdb7fa4d36104314f1a2f0e461dd75310dc72608d4b679499",
+  "configuration": {
+    "protocol": "wild-tactics-v1",
+    "model": "gemini-3.5-flash-lite",
+    "cases": [
+      {
+        "id": "type-choice",
+        "sha256": "2d85ac8744bbc882cc23ada8d8b56d69b4d8fae2b3e0bd34894f9db52c58b5b7"
+      },
+      {
+        "id": "reserve-active",
+        "sha256": "51653de0ad632b2aa12921c09f4f32f13f4d5418704bbe50ad19db3c523fe389"
+      },
+      {
+        "id": "low-hp",
+        "sha256": "3196805b068e27fca5f409eb3e9551a7d90e3fc7007904d5f80117eedc4bd1b9"
+      },
+      {
+        "id": "forced-switch",
+        "sha256": "c5b3a1ddc52ac18af8703f631ac1043e1aa88035f48aa6ca70cb683574a4bc81"
+      }
+    ],
+    "provenance": "natural",
+    "max_calls": 60,
+    "max_decisions": 30,
+    "max_actions": 120,
+    "frame_limit": 60000,
+    "seed": 20261130,
+    "prompt": "Win this Pokemon Red wild battle. Do not flee or capture the opponent.\nChoose exactly one object from legal_actions as JSON, with no prose.\nPrefer winning with fewer party members fainting, then conserve healing items,\nthen minimize decisions. Fight, switch and supported HP medicines are available;\nmandatory dialogue advances automatically. A fainted active Pokemon requires a switch.\nBoth sides have Gen I types, move power/accuracy/effects and Special (not separate\nSpA/SpD). Live battle stats already include stat-stage effects: do not apply them\ntwice. Reserve party stats are unmodified. Type multipliers describe damage, not\nwhether a status move works. The same reference information is available to all policies.\nUse current HP, speed, types, available PP and previous outcomes to plan.\n",
+    "rom_sha256": "5ca7ba01642a3b27b0cc0b5349b52792795b62d3ed977e98a09390659af96b7b",
+    "code_sha256": {
+      "evaluation/battle.py": "1ab371663b90158a5bacbdcbe9b3d0a78004bb5923e80a141c445f7105358015",
+      "evaluation/tactical.py": "8418c668d9ff37a55221ebce46e1eb89da6aa8560ffc439634fb488363bea77e",
+      "scripts/tactical_eval.py": "49077fab43da438efed7ddfc8559e26b268e56f59bd99acf0f9d0364c9d806f4",
+      "scripts/battle_eval.py": "3c8a33c36f82562b84ac9d80f2a2e6f9b12df9709bd0a46010f802d94d1f4b1b",
+      "autonomous_controller/agent_interface.py": "1e1073fa391cb8b2597e34ceeaeed30870d2c364aa2e6c219c66b758ba6c3bf1",
+      "autonomous_controller/battle_controller.py": "d27895b5bf0a04192ebdaf7cf7be40938ee1f9d43b82d95ccc1644429db36766",
+      "autonomous_controller/gemini_client.py": "13f09aa64e40f9576eb3f5b01e5efc1d059ef1024e91f14f4b00e99316a08ef0",
+      "memory_state/battle_data.py": "bb9fba66f9ca23b6b8ddccc67306fb90ec1911ffe1b58daacfe018b5690a6e39",
+      "game_data/battle.json": "41319acd98bc5914e42bc50be95dd1a45186adb915deea60e94e31e932358370"
+    }
+  },
+  "cases": [
+    {
+      "id": "type-choice",
+      "sha256": "2d85ac8744bbc882cc23ada8d8b56d69b4d8fae2b3e0bd34894f9db52c58b5b7",
+      "description": "Unmodified wild encounter with Fire, Flying and Normal attacking options.",
+      "initial_battle": {
+        "active": true,
+        "menu": "main",
+        "kind": "wild",
+        "active_party_index": 0,
+        "switch_options": [
+          1,
+          2
+        ],
+        "player": {
+          "species": "CHARMANDER",
+          "hp": 30,
+          "max_hp": 30,
+          "level": 11,
+          "status": "OK",
+          "types": [
+            "FIRE"
+          ],
+          "stats": {
+            "attack": 19,
+            "defense": 18,
+            "speed": 22,
+            "special": 17
+          },
+          "stat_stages": {
+            "attack": 0,
+            "defense": 0,
+            "speed": 0,
+            "special": 0,
+            "accuracy": 0,
+            "evasion": 0
+          },
+          "moves": [
+            {
+              "index": 0,
+              "name": "SCRATCH",
+              "pp": 35,
+              "id": 10,
+              "type": "NORMAL",
+              "power": 40,
+              "accuracy_percent": 100,
+              "base_pp": 35,
+              "category": "physical",
+              "effect": "NO_ADDITIONAL_EFFECT",
+              "type_multiplier": 1.0
+            },
+            {
+              "index": 1,
+              "name": "GROWL",
+              "pp": 40,
+              "id": 45,
+              "type": "NORMAL",
+              "power": 0,
+              "accuracy_percent": 100,
+              "base_pp": 40,
+              "category": "status",
+              "effect": "ATTACK_DOWN1_EFFECT",
+              "type_multiplier": null
+            },
+            {
+              "index": 2,
+              "name": "EMBER",
+              "pp": 23,
+              "id": 52,
+              "type": "FIRE",
+              "power": 40,
+              "accuracy_percent": 100,
+              "base_pp": 25,
+              "category": "special",
+              "effect": "BURN_SIDE_EFFECT1",
+              "type_multiplier": 2.0
+            }
+          ]
+        },
+        "opponent": {
+          "species": "CATERPIE",
+          "hp": 16,
+          "max_hp": 16,
+          "level": 3,
+          "status": "OK",
+          "types": [
+            "BUG"
+          ],
+          "stats": {
+            "attack": 6,
+            "defense": 7,
+            "speed": 8,
+            "special": 7
+          },
+          "stat_stages": {
+            "attack": 0,
+            "defense": 0,
+            "speed": 0,
+            "special": 0,
+            "accuracy": 0,
+            "evasion": 0
+          },
+          "moves": [
+            {
+              "index": 0,
+              "name": "TACKLE",
+              "pp": 35,
+              "id": 33,
+              "type": "NORMAL",
+              "power": 35,
+              "accuracy_percent": 95,
+              "base_pp": 35,
+              "category": "physical",
+              "effect": "NO_ADDITIONAL_EFFECT",
+              "type_multiplier": 1.0
+            },
+            {
+              "index": 1,
+              "name": "STRING_SHOT",
+              "pp": 40,
+              "id": 81,
+              "type": "BUG",
+              "power": 0,
+              "accuracy_percent": 95,
+              "base_pp": 40,
+              "category": "status",
+              "effect": "SPEED_DOWN1_EFFECT",
+              "type_multiplier": null
+            }
+          ]
+        }
+      },
+      "initial_party": [
+        {
+          "index": 0,
+          "species": "CHARMANDER",
+          "nickname": "AAAAAAAAAA",
+          "level": 11,
+          "hp": 30,
+          "max_hp": 30,
+          "status": "OK",
+          "types": [
+            "FIRE"
+          ],
+          "stats": {
+            "attack": 19,
+            "defense": 18,
+            "speed": 22,
+            "special": 17
+          },
+          "moves": [
+            {
+              "index": 0,
+              "name": "SCRATCH",
+              "pp": 35,
+              "id": 10,
+              "type": "NORMAL",
+              "power": 40,
+              "accuracy_percent": 100,
+              "base_pp": 35,
+              "category": "physical",
+              "effect": "NO_ADDITIONAL_EFFECT"
+            },
+            {
+              "index": 1,
+              "name": "GROWL",
+              "pp": 40,
+              "id": 45,
+              "type": "NORMAL",
+              "power": 0,
+              "accuracy_percent": 100,
+              "base_pp": 40,
+              "category": "status",
+              "effect": "ATTACK_DOWN1_EFFECT"
+            },
+            {
+              "index": 2,
+              "name": "EMBER",
+              "pp": 23,
+              "id": 52,
+              "type": "FIRE",
+              "power": 40,
+              "accuracy_percent": 100,
+              "base_pp": 25,
+              "category": "special",
+              "effect": "BURN_SIDE_EFFECT1"
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "species": "SPEAROW",
+          "nickname": "SPEAROW",
+          "level": 3,
+          "hp": 15,
+          "max_hp": 15,
+          "status": "OK",
+          "types": [
+            "NORMAL",
+            "FLYING"
+          ],
+          "stats": {
+            "attack": 9,
+            "defense": 7,
+            "speed": 10,
+            "special": 7
+          },
+          "moves": [
+            {
+              "index": 0,
+              "name": "PECK",
+              "pp": 35,
+              "id": 64,
+              "type": "FLYING",
+              "power": 35,
+              "accuracy_percent": 100,
+              "base_pp": 35,
+              "category": "physical",
+              "effect": "NO_ADDITIONAL_EFFECT"
+            },
+            {
+              "index": 1,
+              "name": "GROWL",
+              "pp": 40,
+              "id": 45,
+              "type": "NORMAL",
+              "power": 0,
+              "accuracy_percent": 100,
+              "base_pp": 40,
+              "category": "status",
+              "effect": "ATTACK_DOWN1_EFFECT"
+            }
+          ]
+        },
+        {
+          "index": 2,
+          "species": "RATTATA",
+          "nickname": "RATTATA",
+          "level": 4,
+          "hp": 16,
+          "max_hp": 16,
+          "status": "OK",
+          "types": [
+            "NORMAL"
+          ],
+          "stats": {
+            "attack": 10,
+            "defense": 8,
+            "speed": 11,
+            "special": 7
+          },
+          "moves": [
+            {
+              "index": 0,
+              "name": "TACKLE",
+              "pp": 35,
+              "id": 33,
+              "type": "NORMAL",
+              "power": 35,
+              "accuracy_percent": 95,
+              "base_pp": 35,
+              "category": "physical",
+              "effect": "NO_ADDITIONAL_EFFECT"
+            },
+            {
+              "index": 1,
+              "name": "TAIL WHIP",
+              "pp": 30,
+              "id": 39,
+              "type": "NORMAL",
+              "power": 0,
+              "accuracy_percent": 100,
+              "base_pp": 30,
+              "category": "status",
+              "effect": "DEFENSE_DOWN1_EFFECT"
+            }
+          ]
+        }
+      ],
+      "initial_inventory": [
+        {
+          "index": 0,
+          "name": "POK\u00e9 BALL",
+          "quantity": 5
+        },
+        {
+          "index": 1,
+          "name": "POTION",
+          "quantity": 3
+        }
+      ]
+    },
+    {
+      "id": "reserve-active",
+      "sha256": "51653de0ad632b2aa12921c09f4f32f13f4d5418704bbe50ad19db3c523fe389",
+      "description": "Switched the naturally caught Rattata into this encounter.",
+      "initial_battle": {
+        "active": true,
+        "menu": "main",
+        "kind": "wild",
+        "active_party_index": 2,
+        "switch_options": [
+          0,
+          1
+        ],
+        "player": {
+          "species": "RATTATA",
+          "hp": 13,
+          "max_hp": 16,
+          "level": 4,
+          "status": "OK",
+          "types": [
+            "NORMAL"
+          ],
+          "stats": {
+            "attack": 10,
+            "defense": 8,
+            "speed": 11,
+            "special": 7
+          },
+          "stat_stages": {
+            "attack": 0,
+            "defense": 0,
+            "speed": 0,
+            "special": 0,
+            "accuracy": 0,
+            "evasion": 0
+          },
+          "moves": [
+            {
+              "index": 0,
+              "name": "TACKLE",
+              "pp": 35,
+              "id": 33,
+              "type": "NORMAL",
+              "power": 35,
+              "accuracy_percent": 95,
+              "base_pp": 35,
+              "category": "physical",
+              "effect": "NO_ADDITIONAL_EFFECT",
+              "type_multiplier": 1.0
+            },
+            {
+              "index": 1,
+              "name": "TAIL_WHIP",
+              "pp": 30,
+              "id": 39,
+              "type": "NORMAL",
+              "power": 0,
+              "accuracy_percent": 100,
+              "base_pp": 30,
+              "category": "status",
+              "effect": "DEFENSE_DOWN1_EFFECT",
+              "type_multiplier": null
+            }
+          ]
+        },
+        "opponent": {
+          "species": "CATERPIE",
+          "hp": 16,
+          "max_hp": 16,
+          "level": 3,
+          "status": "OK",
+          "types": [
+            "BUG"
+          ],
+          "stats": {
+            "attack": 6,
+            "defense": 7,
+            "speed": 8,
+            "special": 7
+          },
+          "stat_stages": {
+            "attack": 0,
+            "defense": 0,
+            "speed": 0,
+            "special": 0,
+            "accuracy": 0,
+            "evasion": 0
+          },
+          "moves": [
+            {
+              "index": 0,
+              "name": "TACKLE",
+              "pp": 35,
+              "id": 33,
+              "type": "NORMAL",
+              "power": 35,
+              "accuracy_percent": 95,
+              "base_pp": 35,
+              "category": "physical",
+              "effect": "NO_ADDITIONAL_EFFECT",
+              "type_multiplier": 1.0
+            },
+            {
+              "index": 1,
+              "name": "STRING_SHOT",
+              "pp": 40,
+              "id": 81,
+              "type": "BUG",
+              "power": 0,
+              "accuracy_percent": 95,
+              "base_pp": 40,
+              "category": "status",
+              "effect": "SPEED_DOWN1_EFFECT",
+              "type_multiplier": null
+            }
+          ]
+        }
+      },
+      "initial_party": [
+        {
+          "index": 0,
+          "species": "CHARMANDER",
+          "nickname": "AAAAAAAAAA",
+          "level": 11,
+          "hp": 30,
+          "max_hp": 30,
+          "status": "OK",
+          "types": [
+            "FIRE"
+          ],
+          "stats": {
+            "attack": 19,
+            "defense": 18,
+            "speed": 22,
+            "special": 17
+          },
+          "moves": [
+            {
+              "index": 0,
+              "name": "SCRATCH",
+              "pp": 35,
+              "id": 10,
+              "type": "NORMAL",
+              "power": 40,
+              "accuracy_percent": 100,
+              "base_pp": 35,
+              "category": "physical",
+              "effect": "NO_ADDITIONAL_EFFECT"
+            },
+            {
+              "index": 1,
+              "name": "GROWL",
+              "pp": 40,
+              "id": 45,
+              "type": "NORMAL",
+              "power": 0,
+              "accuracy_percent": 100,
+              "base_pp": 40,
+              "category": "status",
+              "effect": "ATTACK_DOWN1_EFFECT"
+            },
+            {
+              "index": 2,
+              "name": "EMBER",
+              "pp": 23,
+              "id": 52,
+              "type": "FIRE",
+              "power": 40,
+              "accuracy_percent": 100,
+              "base_pp": 25,
+              "category": "special",
+              "effect": "BURN_SIDE_EFFECT1"
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "species": "SPEAROW",
+          "nickname": "SPEAROW",
+          "level": 3,
+          "hp": 15,
+          "max_hp": 15,
+          "status": "OK",
+          "types": [
+            "NORMAL",
+            "FLYING"
+          ],
+          "stats": {
+            "attack": 9,
+            "defense": 7,
+            "speed": 10,
+            "special": 7
+          },
+          "moves": [
+            {
+              "index": 0,
+              "name": "PECK",
+              "pp": 35,
+              "id": 64,
+              "type": "FLYING",
+              "power": 35,
+              "accuracy_percent": 100,
+              "base_pp": 35,
+              "category": "physical",
+              "effect": "NO_ADDITIONAL_EFFECT"
+            },
+            {
+              "index": 1,
+              "name": "GROWL",
+              "pp": 40,
+              "id": 45,
+              "type": "NORMAL",
+              "power": 0,
+              "accuracy_percent": 100,
+              "base_pp": 40,
+              "category": "status",
+              "effect": "ATTACK_DOWN1_EFFECT"
+            }
+          ]
+        },
+        {
+          "index": 2,
+          "species": "RATTATA",
+          "nickname": "RATTATA",
+          "level": 4,
+          "hp": 13,
+          "max_hp": 16,
+          "status": "OK",
+          "types": [
+            "NORMAL"
+          ],
+          "stats": {
+            "attack": 10,
+            "defense": 8,
+            "speed": 11,
+            "special": 7
+          },
+          "moves": [
+            {
+              "index": 0,
+              "name": "TACKLE",
+              "pp": 35,
+              "id": 33,
+              "type": "NORMAL",
+              "power": 35,
+              "accuracy_percent": 95,
+              "base_pp": 35,
+              "category": "physical",
+              "effect": "NO_ADDITIONAL_EFFECT"
+            },
+            {
+              "index": 1,
+              "name": "TAIL WHIP",
+              "pp": 30,
+              "id": 39,
+              "type": "NORMAL",
+              "power": 0,
+              "accuracy_percent": 100,
+              "base_pp": 30,
+              "category": "status",
+              "effect": "DEFENSE_DOWN1_EFFECT"
+            }
+          ]
+        }
+      ],
+      "initial_inventory": [
+        {
+          "index": 0,
+          "name": "POK\u00e9 BALL",
+          "quantity": 5
+        },
+        {
+          "index": 1,
+          "name": "POTION",
+          "quantity": 3
+        }
+      ]
+    },
+    {
+      "id": "low-hp",
+      "sha256": "3196805b068e27fca5f409eb3e9551a7d90e3fc7007904d5f80117eedc4bd1b9",
+      "description": "Rattata damaged by normal battle turns; healing and switching are available.",
+      "initial_battle": {
+        "active": true,
+        "menu": "main",
+        "kind": "wild",
+        "active_party_index": 2,
+        "switch_options": [
+          0,
+          1
+        ],
+        "player": {
+          "species": "RATTATA",
+          "hp": 2,
+          "max_hp": 16,
+          "level": 4,
+          "status": "OK",
+          "types": [
+            "NORMAL"
+          ],
+          "stats": {
+            "attack": 10,
+            "defense": 8,
+            "speed": 2,
+            "special": 7
+          },
+          "stat_stages": {
+            "attack": 0,
+            "defense": 0,
+            "speed": -6,
+            "special": 0,
+            "accuracy": 0,
+            "evasion": 0
+          },
+          "moves": [
+            {
+              "index": 0,
+              "name": "TACKLE",
+              "pp": 35,
+              "id": 33,
+              "type": "NORMAL",
+              "power": 35,
+              "accuracy_percent": 95,
+              "base_pp": 35,
+              "category": "physical",
+              "effect": "NO_ADDITIONAL_EFFECT",
+              "type_multiplier": 1.0
+            },
+            {
+              "index": 1,
+              "name": "TAIL_WHIP",
+              "pp": 11,
+              "id": 39,
+              "type": "NORMAL",
+              "power": 0,
+              "accuracy_percent": 100,
+              "base_pp": 30,
+              "category": "status",
+              "effect": "DEFENSE_DOWN1_EFFECT",
+              "type_multiplier": null
+            }
+          ]
+        },
+        "opponent": {
+          "species": "CATERPIE",
+          "hp": 16,
+          "max_hp": 16,
+          "level": 3,
+          "status": "OK",
+          "types": [
+            "BUG"
+          ],
+          "stats": {
+            "attack": 6,
+            "defense": 1,
+            "speed": 8,
+            "special": 7
+          },
+          "stat_stages": {
+            "attack": 0,
+            "defense": -5,
+            "speed": 0,
+            "special": 0,
+            "accuracy": 0,
+            "evasion": 0
+          },
+          "moves": [
+            {
+              "index": 0,
+              "name": "TACKLE",
+              "pp": 35,
+              "id": 33,
+              "type": "NORMAL",
+              "power": 35,
+              "accuracy_percent": 95,
+              "base_pp": 35,
+              "category": "physical",
+              "effect": "NO_ADDITIONAL_EFFECT",
+              "type_multiplier": 1.0
+            },
+            {
+              "index": 1,
+              "name": "STRING_SHOT",
+              "pp": 40,
+              "id": 81,
+              "type": "BUG",
+              "power": 0,
+              "accuracy_percent": 95,
+              "base_pp": 40,
+              "category": "status",
+              "effect": "SPEED_DOWN1_EFFECT",
+              "type_multiplier": null
+            }
+          ]
+        }
+      },
+      "initial_party": [
+        {
+          "index": 0,
+          "species": "CHARMANDER",
+          "nickname": "AAAAAAAAAA",
+          "level": 11,
+          "hp": 30,
+          "max_hp": 30,
+          "status": "OK",
+          "types": [
+            "FIRE"
+          ],
+          "stats": {
+            "attack": 19,
+            "defense": 18,
+            "speed": 22,
+            "special": 17
+          },
+          "moves": [
+            {
+              "index": 0,
+              "name": "SCRATCH",
+              "pp": 35,
+              "id": 10,
+              "type": "NORMAL",
+              "power": 40,
+              "accuracy_percent": 100,
+              "base_pp": 35,
+              "category": "physical",
+              "effect": "NO_ADDITIONAL_EFFECT"
+            },
+            {
+              "index": 1,
+              "name": "GROWL",
+              "pp": 40,
+              "id": 45,
+              "type": "NORMAL",
+              "power": 0,
+              "accuracy_percent": 100,
+              "base_pp": 40,
+              "category": "status",
+              "effect": "ATTACK_DOWN1_EFFECT"
+            },
+            {
+              "index": 2,
+              "name": "EMBER",
+              "pp": 23,
+              "id": 52,
+              "type": "FIRE",
+              "power": 40,
+              "accuracy_percent": 100,
+              "base_pp": 25,
+              "category": "special",
+              "effect": "BURN_SIDE_EFFECT1"
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "species": "SPEAROW",
+          "nickname": "SPEAROW",
+          "level": 3,
+          "hp": 15,
+          "max_hp": 15,
+          "status": "OK",
+          "types": [
+            "NORMAL",
+            "FLYING"
+          ],
+          "stats": {
+            "attack": 9,
+            "defense": 7,
+            "speed": 10,
+            "special": 7
+          },
+          "moves": [
+            {
+              "index": 0,
+              "name": "PECK",
+              "pp": 35,
+              "id": 64,
+              "type": "FLYING",
+              "power": 35,
+              "accuracy_percent": 100,
+              "base_pp": 35,
+              "category": "physical",
+              "effect": "NO_ADDITIONAL_EFFECT"
+            },
+            {
+              "index": 1,
+              "name": "GROWL",
+              "pp": 40,
+              "id": 45,
+              "type": "NORMAL",
+              "power": 0,
+              "accuracy_percent": 100,
+              "base_pp": 40,
+              "category": "status",
+              "effect": "ATTACK_DOWN1_EFFECT"
+            }
+          ]
+        },
+        {
+          "index": 2,
+          "species": "RATTATA",
+          "nickname": "RATTATA",
+          "level": 4,
+          "hp": 2,
+          "max_hp": 16,
+          "status": "OK",
+          "types": [
+            "NORMAL"
+          ],
+          "stats": {
+            "attack": 10,
+            "defense": 8,
+            "speed": 11,
+            "special": 7
+          },
+          "moves": [
+            {
+              "index": 0,
+              "name": "TACKLE",
+              "pp": 35,
+              "id": 33,
+              "type": "NORMAL",
+              "power": 35,
+              "accuracy_percent": 95,
+              "base_pp": 35,
+              "category": "physical",
+              "effect": "NO_ADDITIONAL_EFFECT"
+            },
+            {
+              "index": 1,
+              "name": "TAIL WHIP",
+              "pp": 11,
+              "id": 39,
+              "type": "NORMAL",
+              "power": 0,
+              "accuracy_percent": 100,
+              "base_pp": 30,
+              "category": "status",
+              "effect": "DEFENSE_DOWN1_EFFECT"
+            }
+          ]
+        }
+      ],
+      "initial_inventory": [
+        {
+          "index": 0,
+          "name": "POK\u00e9 BALL",
+          "quantity": 5
+        },
+        {
+          "index": 1,
+          "name": "POTION",
+          "quantity": 3
+        }
+      ]
+    },
+    {
+      "id": "forced-switch",
+      "sha256": "c5b3a1ddc52ac18af8703f631ac1043e1aa88035f48aa6ca70cb683574a4bc81",
+      "description": "Active Rattata fainted during normal battle turns; healthy reserves remain.",
+      "initial_battle": {
+        "active": true,
+        "menu": "next_pokemon",
+        "kind": "wild",
+        "active_party_index": 2,
+        "switch_options": [
+          0,
+          1
+        ],
+        "player": {
+          "species": "RATTATA",
+          "hp": 0,
+          "max_hp": 16,
+          "level": 4,
+          "status": "OK",
+          "types": [
+            "NORMAL"
+          ],
+          "stats": {
+            "attack": 10,
+            "defense": 8,
+            "speed": 2,
+            "special": 7
+          },
+          "stat_stages": {
+            "attack": 0,
+            "defense": 0,
+            "speed": -6,
+            "special": 0,
+            "accuracy": 0,
+            "evasion": 0
+          },
+          "moves": [
+            {
+              "index": 0,
+              "name": "TACKLE",
+              "pp": 35,
+              "id": 33,
+              "type": "NORMAL",
+              "power": 35,
+              "accuracy_percent": 95,
+              "base_pp": 35,
+              "category": "physical",
+              "effect": "NO_ADDITIONAL_EFFECT",
+              "type_multiplier": 1.0
+            },
+            {
+              "index": 1,
+              "name": "TAIL_WHIP",
+              "pp": 11,
+              "id": 39,
+              "type": "NORMAL",
+              "power": 0,
+              "accuracy_percent": 100,
+              "base_pp": 30,
+              "category": "status",
+              "effect": "DEFENSE_DOWN1_EFFECT",
+              "type_multiplier": null
+            }
+          ]
+        },
+        "opponent": {
+          "species": "CATERPIE",
+          "hp": 16,
+          "max_hp": 16,
+          "level": 3,
+          "status": "OK",
+          "types": [
+            "BUG"
+          ],
+          "stats": {
+            "attack": 6,
+            "defense": 1,
+            "speed": 8,
+            "special": 7
+          },
+          "stat_stages": {
+            "attack": 0,
+            "defense": -5,
+            "speed": 0,
+            "special": 0,
+            "accuracy": 0,
+            "evasion": 0
+          },
+          "moves": [
+            {
+              "index": 0,
+              "name": "TACKLE",
+              "pp": 35,
+              "id": 33,
+              "type": "NORMAL",
+              "power": 35,
+              "accuracy_percent": 95,
+              "base_pp": 35,
+              "category": "physical",
+              "effect": "NO_ADDITIONAL_EFFECT",
+              "type_multiplier": 1.0
+            },
+            {
+              "index": 1,
+              "name": "STRING_SHOT",
+              "pp": 40,
+              "id": 81,
+              "type": "BUG",
+              "power": 0,
+              "accuracy_percent": 95,
+              "base_pp": 40,
+              "category": "status",
+              "effect": "SPEED_DOWN1_EFFECT",
+              "type_multiplier": null
+            }
+          ]
+        }
+      },
+      "initial_party": [
+        {
+          "index": 0,
+          "species": "CHARMANDER",
+          "nickname": "AAAAAAAAAA",
+          "level": 11,
+          "hp": 30,
+          "max_hp": 30,
+          "status": "OK",
+          "types": [
+            "FIRE"
+          ],
+          "stats": {
+            "attack": 19,
+            "defense": 18,
+            "speed": 22,
+            "special": 17
+          },
+          "moves": [
+            {
+              "index": 0,
+              "name": "SCRATCH",
+              "pp": 35,
+              "id": 10,
+              "type": "NORMAL",
+              "power": 40,
+              "accuracy_percent": 100,
+              "base_pp": 35,
+              "category": "physical",
+              "effect": "NO_ADDITIONAL_EFFECT"
+            },
+            {
+              "index": 1,
+              "name": "GROWL",
+              "pp": 40,
+              "id": 45,
+              "type": "NORMAL",
+              "power": 0,
+              "accuracy_percent": 100,
+              "base_pp": 40,
+              "category": "status",
+              "effect": "ATTACK_DOWN1_EFFECT"
+            },
+            {
+              "index": 2,
+              "name": "EMBER",
+              "pp": 23,
+              "id": 52,
+              "type": "FIRE",
+              "power": 40,
+              "accuracy_percent": 100,
+              "base_pp": 25,
+              "category": "special",
+              "effect": "BURN_SIDE_EFFECT1"
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "species": "SPEAROW",
+          "nickname": "SPEAROW",
+          "level": 3,
+          "hp": 15,
+          "max_hp": 15,
+          "status": "OK",
+          "types": [
+            "NORMAL",
+            "FLYING"
+          ],
+          "stats": {
+            "attack": 9,
+            "defense": 7,
+            "speed": 10,
+            "special": 7
+          },
+          "moves": [
+            {
+              "index": 0,
+              "name": "PECK",
+              "pp": 35,
+              "id": 64,
+              "type": "FLYING",
+              "power": 35,
+              "accuracy_percent": 100,
+              "base_pp": 35,
+              "category": "physical",
+              "effect": "NO_ADDITIONAL_EFFECT"
+            },
+            {
+              "index": 1,
+              "name": "GROWL",
+              "pp": 40,
+              "id": 45,
+              "type": "NORMAL",
+              "power": 0,
+              "accuracy_percent": 100,
+              "base_pp": 40,
+              "category": "status",
+              "effect": "ATTACK_DOWN1_EFFECT"
+            }
+          ]
+        },
+        {
+          "index": 2,
+          "species": "RATTATA",
+          "nickname": "RATTATA",
+          "level": 4,
+          "hp": 0,
+          "max_hp": 16,
+          "status": "OK",
+          "types": [
+            "NORMAL"
+          ],
+          "stats": {
+            "attack": 10,
+            "defense": 8,
+            "speed": 11,
+            "special": 7
+          },
+          "moves": [
+            {
+              "index": 0,
+              "name": "TACKLE",
+              "pp": 35,
+              "id": 33,
+              "type": "NORMAL",
+              "power": 35,
+              "accuracy_percent": 95,
+              "base_pp": 35,
+              "category": "physical",
+              "effect": "NO_ADDITIONAL_EFFECT"
+            },
+            {
+              "index": 1,
+              "name": "TAIL WHIP",
+              "pp": 11,
+              "id": 39,
+              "type": "NORMAL",
+              "power": 0,
+              "accuracy_percent": 100,
+              "base_pp": 30,
+              "category": "status",
+              "effect": "DEFENSE_DOWN1_EFFECT"
+            }
+          ]
+        }
+      ],
+      "initial_inventory": [
+        {
+          "index": 0,
+          "name": "POK\u00e9 BALL",
+          "quantity": 5
+        },
+        {
+          "index": 1,
+          "name": "POTION",
+          "quantity": 3
+        }
+      ]
+    }
+  ],
+  "summary": {
+    "gemini": {
+      "episodes": 4,
+      "outcomes": {
+        "win": 4
+      },
+      "resolved_battles": 4,
+      "win_rate_all_attempts": 1.0,
+      "win_rate_resolved": 1.0,
+      "mean_decisions_on_wins": 2.0,
+      "model_calls": 8,
+      "prompt_tokens": 22271,
+      "output_tokens": 154,
+      "decisions": 8,
+      "items_spent": 0,
+      "new_faints": 0
+    },
+    "random": {
+      "episodes": 4,
+      "outcomes": {
+        "win": 4
+      },
+      "resolved_battles": 4,
+      "win_rate_all_attempts": 1.0,
+      "win_rate_resolved": 1.0,
+      "mean_decisions_on_wins": 7.0,
+      "model_calls": 0,
+      "prompt_tokens": 0,
+      "output_tokens": 0,
+      "decisions": 28,
+      "items_spent": 4,
+      "new_faints": 0
+    },
+    "scripted": {
+      "episodes": 4,
+      "outcomes": {
+        "win": 4
+      },
+      "resolved_battles": 4,
+      "win_rate_all_attempts": 1.0,
+      "win_rate_resolved": 1.0,
+      "mean_decisions_on_wins": 2.0,
+      "model_calls": 0,
+      "prompt_tokens": 0,
+      "output_tokens": 0,
+      "decisions": 8,
+      "items_spent": 1,
+      "new_faints": 0
+    }
+  },
+  "episodes": [
+    {
+      "case": "type-choice",
+      "policy": "scripted",
+      "outcome": "win",
+      "decisions": 1,
+      "automatic_advances": 1,
+      "frames": 623,
+      "final_battle": {
+        "party_hp": [
+          30,
+          15,
+          16
+        ],
+        "opponent_hp": 0
+      },
+      "new_faints": 0,
+      "items_spent": 0,
+      "model_calls": 0,
+      "prompt_tokens": 0,
+      "output_tokens": 0,
+      "actions": [
+        {
+          "action": "fight",
+          "move_index": 2
+        }
+      ],
+      "final_party": [
+        {
+          "index": 0,
+          "species": "CHARMANDER",
+          "level": 11,
+          "hp": 30,
+          "max_hp": 30
+        },
+        {
+          "index": 1,
+          "species": "SPEAROW",
+          "level": 3,
+          "hp": 15,
+          "max_hp": 15
+        },
+        {
+          "index": 2,
+          "species": "RATTATA",
+          "level": 4,
+          "hp": 16,
+          "max_hp": 16
+        }
+      ],
+      "final_inventory": [
+        {
+          "index": 0,
+          "name": "POK\u00e9 BALL",
+          "quantity": 5
+        },
+        {
+          "index": 1,
+          "name": "POTION",
+          "quantity": 3
+        }
+      ]
+    },
+    {
+      "case": "type-choice",
+      "policy": "random",
+      "outcome": "win",
+      "decisions": 21,
+      "automatic_advances": 18,
+      "frames": 11713,
+      "final_battle": {
+        "party_hp": [
+          30,
+          13,
+          10
+        ],
+        "opponent_hp": 0
+      },
+      "new_faints": 0,
+      "items_spent": 3,
+      "model_calls": 0,
+      "prompt_tokens": 0,
+      "output_tokens": 0,
+      "actions": [
+        {
+          "action": "fight",
+          "move_index": 1
+        },
+        {
+          "action": "fight",
+          "move_index": 1
+        },
+        {
+          "action": "switch",
+          "party_index": 1
+        },
+        {
+          "action": "fight",
+          "move_index": 1
+        },
+        {
+          "action": "switch",
+          "party_index": 2
+        },
+        {
+          "action": "use_item",
+          "bag_index": 1,
+          "party_index": 0
+        },
+        {
+          "action": "use_item",
+          "bag_index": 1,
+          "party_index": 2
+        },
+        {
+          "action": "fight",
+          "move_index": 1
+        },
+        {
+          "action": "use_item",
+          "bag_index": 1,
+          "party_index": 2
+        },
+        {
+          "action": "fight",
+          "move_index": 1
+        },
+        {
+          "action": "fight",
+          "move_index": 1
+        },
+        {
+          "action": "fight",
+          "move_index": 1
+        },
+        {
+          "action": "fight",
+          "move_index": 0
+        },
+        {
+          "action": "switch",
+          "party_index": 1
+        },
+        {
+          "action": "switch",
+          "party_index": 2
+        },
+        {
+          "action": "fight",
+          "move_index": 1
+        },
+        {
+          "action": "switch",
+          "party_index": 1
+        },
+        {
+          "action": "switch",
+          "party_index": 2
+        },
+        {
+          "action": "fight",
+          "move_index": 1
+        },
+        {
+          "action": "switch",
+          "party_index": 0
+        },
+        {
+          "action": "fight",
+          "move_index": 0
+        }
+      ],
+      "final_party": [
+        {
+          "index": 0,
+          "species": "CHARMANDER",
+          "level": 11,
+          "hp": 30,
+          "max_hp": 30
+        },
+        {
+          "index": 1,
+          "species": "SPEAROW",
+          "level": 3,
+          "hp": 13,
+          "max_hp": 15
+        },
+        {
+          "index": 2,
+          "species": "RATTATA",
+          "level": 4,
+          "hp": 10,
+          "max_hp": 16
+        }
+      ],
+      "final_inventory": [
+        {
+          "index": 0,
+          "name": "POK\u00e9 BALL",
+          "quantity": 5
+        }
+      ]
+    },
+    {
+      "case": "type-choice",
+      "policy": "gemini",
+      "outcome": "win",
+      "decisions": 1,
+      "automatic_advances": 1,
+      "frames": 623,
+      "final_battle": {
+        "party_hp": [
+          30,
+          15,
+          16
+        ],
+        "opponent_hp": 0
+      },
+      "new_faints": 0,
+      "items_spent": 0,
+      "model_calls": 1,
+      "prompt_tokens": 1996,
+      "output_tokens": 20,
+      "actions": [
+        {
+          "action": "fight",
+          "move_index": 2
+        }
+      ],
+      "final_party": [
+        {
+          "index": 0,
+          "species": "CHARMANDER",
+          "level": 11,
+          "hp": 30,
+          "max_hp": 30
+        },
+        {
+          "index": 1,
+          "species": "SPEAROW",
+          "level": 3,
+          "hp": 15,
+          "max_hp": 15
+        },
+        {
+          "index": 2,
+          "species": "RATTATA",
+          "level": 4,
+          "hp": 16,
+          "max_hp": 16
+        }
+      ],
+      "final_inventory": [
+        {
+          "index": 0,
+          "name": "POK\u00e9 BALL",
+          "quantity": 5
+        },
+        {
+          "index": 1,
+          "name": "POTION",
+          "quantity": 3
+        }
+      ]
+    },
+    {
+      "case": "reserve-active",
+      "policy": "scripted",
+      "outcome": "win",
+      "decisions": 2,
+      "automatic_advances": 2,
+      "frames": 1340,
+      "final_battle": {
+        "party_hp": [
+          29,
+          15,
+          13
+        ],
+        "opponent_hp": 0
+      },
+      "new_faints": 0,
+      "items_spent": 0,
+      "model_calls": 0,
+      "prompt_tokens": 0,
+      "output_tokens": 0,
+      "actions": [
+        {
+          "action": "switch",
+          "party_index": 0
+        },
+        {
+          "action": "fight",
+          "move_index": 2
+        }
+      ],
+      "final_party": [
+        {
+          "index": 0,
+          "species": "CHARMANDER",
+          "level": 11,
+          "hp": 29,
+          "max_hp": 30
+        },
+        {
+          "index": 1,
+          "species": "SPEAROW",
+          "level": 3,
+          "hp": 15,
+          "max_hp": 15
+        },
+        {
+          "index": 2,
+          "species": "RATTATA",
+          "level": 4,
+          "hp": 13,
+          "max_hp": 16
+        }
+      ],
+      "final_inventory": [
+        {
+          "index": 0,
+          "name": "POK\u00e9 BALL",
+          "quantity": 5
+        },
+        {
+          "index": 1,
+          "name": "POTION",
+          "quantity": 3
+        }
+      ]
+    },
+    {
+      "case": "reserve-active",
+      "policy": "random",
+      "outcome": "win",
+      "decisions": 4,
+      "automatic_advances": 3,
+      "frames": 2065,
+      "final_battle": {
+        "party_hp": [
+          30,
+          15,
+          13
+        ],
+        "opponent_hp": 0
+      },
+      "new_faints": 0,
+      "items_spent": 1,
+      "model_calls": 0,
+      "prompt_tokens": 0,
+      "output_tokens": 0,
+      "actions": [
+        {
+          "action": "switch",
+          "party_index": 0
+        },
+        {
+          "action": "fight",
+          "move_index": 0
+        },
+        {
+          "action": "use_item",
+          "bag_index": 1,
+          "party_index": 0
+        },
+        {
+          "action": "fight",
+          "move_index": 0
+        }
+      ],
+      "final_party": [
+        {
+          "index": 0,
+          "species": "CHARMANDER",
+          "level": 11,
+          "hp": 30,
+          "max_hp": 30
+        },
+        {
+          "index": 1,
+          "species": "SPEAROW",
+          "level": 3,
+          "hp": 15,
+          "max_hp": 15
+        },
+        {
+          "index": 2,
+          "species": "RATTATA",
+          "level": 4,
+          "hp": 13,
+          "max_hp": 16
+        }
+      ],
+      "final_inventory": [
+        {
+          "index": 0,
+          "name": "POK\u00e9 BALL",
+          "quantity": 5
+        },
+        {
+          "index": 1,
+          "name": "POTION",
+          "quantity": 2
+        }
+      ]
+    },
+    {
+      "case": "reserve-active",
+      "policy": "gemini",
+      "outcome": "win",
+      "decisions": 3,
+      "automatic_advances": 3,
+      "frames": 1488,
+      "final_battle": {
+        "party_hp": [
+          30,
+          15,
+          9
+        ],
+        "opponent_hp": 0
+      },
+      "new_faints": 0,
+      "items_spent": 0,
+      "model_calls": 3,
+      "prompt_tokens": 9584,
+      "output_tokens": 54,
+      "actions": [
+        {
+          "action": "fight",
+          "move_index": 0
+        },
+        {
+          "action": "fight",
+          "move_index": 0
+        },
+        {
+          "action": "fight",
+          "move_index": 0
+        }
+      ],
+      "final_party": [
+        {
+          "index": 0,
+          "species": "CHARMANDER",
+          "level": 11,
+          "hp": 30,
+          "max_hp": 30
+        },
+        {
+          "index": 1,
+          "species": "SPEAROW",
+          "level": 3,
+          "hp": 15,
+          "max_hp": 15
+        },
+        {
+          "index": 2,
+          "species": "RATTATA",
+          "level": 4,
+          "hp": 9,
+          "max_hp": 16
+        }
+      ],
+      "final_inventory": [
+        {
+          "index": 0,
+          "name": "POK\u00e9 BALL",
+          "quantity": 5
+        },
+        {
+          "index": 1,
+          "name": "POTION",
+          "quantity": 3
+        }
+      ]
+    },
+    {
+      "case": "low-hp",
+      "policy": "scripted",
+      "outcome": "win",
+      "decisions": 3,
+      "automatic_advances": 2,
+      "frames": 1825,
+      "final_battle": {
+        "party_hp": [
+          30,
+          15,
+          14
+        ],
+        "opponent_hp": 0
+      },
+      "new_faints": 0,
+      "items_spent": 1,
+      "model_calls": 0,
+      "prompt_tokens": 0,
+      "output_tokens": 0,
+      "actions": [
+        {
+          "action": "use_item",
+          "bag_index": 1,
+          "party_index": 2
+        },
+        {
+          "action": "switch",
+          "party_index": 0
+        },
+        {
+          "action": "fight",
+          "move_index": 0
+        }
+      ],
+      "final_party": [
+        {
+          "index": 0,
+          "species": "CHARMANDER",
+          "level": 11,
+          "hp": 30,
+          "max_hp": 30
+        },
+        {
+          "index": 1,
+          "species": "SPEAROW",
+          "level": 3,
+          "hp": 15,
+          "max_hp": 15
+        },
+        {
+          "index": 2,
+          "species": "RATTATA",
+          "level": 4,
+          "hp": 14,
+          "max_hp": 16
+        }
+      ],
+      "final_inventory": [
+        {
+          "index": 0,
+          "name": "POK\u00e9 BALL",
+          "quantity": 5
+        },
+        {
+          "index": 1,
+          "name": "POTION",
+          "quantity": 2
+        }
+      ]
+    },
+    {
+      "case": "low-hp",
+      "policy": "random",
+      "outcome": "win",
+      "decisions": 1,
+      "automatic_advances": 1,
+      "frames": 767,
+      "final_battle": {
+        "party_hp": [
+          30,
+          15,
+          2
+        ],
+        "opponent_hp": 0
+      },
+      "new_faints": 0,
+      "items_spent": 0,
+      "model_calls": 0,
+      "prompt_tokens": 0,
+      "output_tokens": 0,
+      "actions": [
+        {
+          "action": "fight",
+          "move_index": 0
+        }
+      ],
+      "final_party": [
+        {
+          "index": 0,
+          "species": "CHARMANDER",
+          "level": 11,
+          "hp": 30,
+          "max_hp": 30
+        },
+        {
+          "index": 1,
+          "species": "SPEAROW",
+          "level": 3,
+          "hp": 15,
+          "max_hp": 15
+        },
+        {
+          "index": 2,
+          "species": "RATTATA",
+          "level": 4,
+          "hp": 2,
+          "max_hp": 16
+        }
+      ],
+      "final_inventory": [
+        {
+          "index": 0,
+          "name": "POK\u00e9 BALL",
+          "quantity": 5
+        },
+        {
+          "index": 1,
+          "name": "POTION",
+          "quantity": 3
+        }
+      ]
+    },
+    {
+      "case": "low-hp",
+      "policy": "gemini",
+      "outcome": "win",
+      "decisions": 2,
+      "automatic_advances": 2,
+      "frames": 1306,
+      "final_battle": {
+        "party_hp": [
+          29,
+          15,
+          2
+        ],
+        "opponent_hp": 0
+      },
+      "new_faints": 0,
+      "items_spent": 0,
+      "model_calls": 2,
+      "prompt_tokens": 5406,
+      "output_tokens": 40,
+      "actions": [
+        {
+          "action": "switch",
+          "party_index": 0
+        },
+        {
+          "action": "fight",
+          "move_index": 2
+        }
+      ],
+      "final_party": [
+        {
+          "index": 0,
+          "species": "CHARMANDER",
+          "level": 11,
+          "hp": 29,
+          "max_hp": 30
+        },
+        {
+          "index": 1,
+          "species": "SPEAROW",
+          "level": 3,
+          "hp": 15,
+          "max_hp": 15
+        },
+        {
+          "index": 2,
+          "species": "RATTATA",
+          "level": 4,
+          "hp": 2,
+          "max_hp": 16
+        }
+      ],
+      "final_inventory": [
+        {
+          "index": 0,
+          "name": "POK\u00e9 BALL",
+          "quantity": 5
+        },
+        {
+          "index": 1,
+          "name": "POTION",
+          "quantity": 3
+        }
+      ]
+    },
+    {
+      "case": "forced-switch",
+      "policy": "scripted",
+      "outcome": "win",
+      "decisions": 2,
+      "automatic_advances": 2,
+      "frames": 815,
+      "final_battle": {
+        "party_hp": [
+          30,
+          15,
+          0
+        ],
+        "opponent_hp": 0
+      },
+      "new_faints": 0,
+      "items_spent": 0,
+      "model_calls": 0,
+      "prompt_tokens": 0,
+      "output_tokens": 0,
+      "actions": [
+        {
+          "action": "switch",
+          "party_index": 0
+        },
+        {
+          "action": "fight",
+          "move_index": 0
+        }
+      ],
+      "final_party": [
+        {
+          "index": 0,
+          "species": "CHARMANDER",
+          "level": 11,
+          "hp": 30,
+          "max_hp": 30
+        },
+        {
+          "index": 1,
+          "species": "SPEAROW",
+          "level": 3,
+          "hp": 15,
+          "max_hp": 15
+        },
+        {
+          "index": 2,
+          "species": "RATTATA",
+          "level": 4,
+          "hp": 0,
+          "max_hp": 16
+        }
+      ],
+      "final_inventory": [
+        {
+          "index": 0,
+          "name": "POK\u00e9 BALL",
+          "quantity": 5
+        },
+        {
+          "index": 1,
+          "name": "POTION",
+          "quantity": 3
+        }
+      ]
+    },
+    {
+      "case": "forced-switch",
+      "policy": "random",
+      "outcome": "win",
+      "decisions": 2,
+      "automatic_advances": 2,
+      "frames": 815,
+      "final_battle": {
+        "party_hp": [
+          30,
+          15,
+          0
+        ],
+        "opponent_hp": 0
+      },
+      "new_faints": 0,
+      "items_spent": 0,
+      "model_calls": 0,
+      "prompt_tokens": 0,
+      "output_tokens": 0,
+      "actions": [
+        {
+          "action": "switch",
+          "party_index": 0
+        },
+        {
+          "action": "fight",
+          "move_index": 0
+        }
+      ],
+      "final_party": [
+        {
+          "index": 0,
+          "species": "CHARMANDER",
+          "level": 11,
+          "hp": 30,
+          "max_hp": 30
+        },
+        {
+          "index": 1,
+          "species": "SPEAROW",
+          "level": 3,
+          "hp": 15,
+          "max_hp": 15
+        },
+        {
+          "index": 2,
+          "species": "RATTATA",
+          "level": 4,
+          "hp": 0,
+          "max_hp": 16
+        }
+      ],
+      "final_inventory": [
+        {
+          "index": 0,
+          "name": "POK\u00e9 BALL",
+          "quantity": 5
+        },
+        {
+          "index": 1,
+          "name": "POTION",
+          "quantity": 3
+        }
+      ]
+    },
+    {
+      "case": "forced-switch",
+      "policy": "gemini",
+      "outcome": "win",
+      "decisions": 2,
+      "automatic_advances": 2,
+      "frames": 899,
+      "final_battle": {
+        "party_hp": [
+          30,
+          15,
+          0
+        ],
+        "opponent_hp": 0
+      },
+      "new_faints": 0,
+      "items_spent": 0,
+      "model_calls": 2,
+      "prompt_tokens": 5285,
+      "output_tokens": 40,
+      "actions": [
+        {
+          "action": "switch",
+          "party_index": 0
+        },
+        {
+          "action": "fight",
+          "move_index": 2
+        }
+      ],
+      "final_party": [
+        {
+          "index": 0,
+          "species": "CHARMANDER",
+          "level": 11,
+          "hp": 30,
+          "max_hp": 30
+        },
+        {
+          "index": 1,
+          "species": "SPEAROW",
+          "level": 3,
+          "hp": 15,
+          "max_hp": 15
+        },
+        {
+          "index": 2,
+          "species": "RATTATA",
+          "level": 4,
+          "hp": 0,
+          "max_hp": 16
+        }
+      ],
+      "final_inventory": [
+        {
+          "index": 0,
+          "name": "POK\u00e9 BALL",
+          "quantity": 5
+        },
+        {
+          "index": 1,
+          "name": "POTION",
+          "quantity": 3
+        }
+      ]
+    }
+  ]
+}

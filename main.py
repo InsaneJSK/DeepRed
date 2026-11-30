@@ -1,4 +1,4 @@
-"""Launch DeepRed's visible local-LLM demo with sensible defaults."""
+"""Launch DeepRed's visible LLM demo; local Ollama inference is the default."""
 
 from ai_demo import main
 

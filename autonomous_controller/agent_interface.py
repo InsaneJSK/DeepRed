@@ -11,7 +11,8 @@ from autonomous_controller.controller import AutonomousController
 from autonomous_controller.interrupt_handler import BattleInterrupt, StarterChoiceRequired
 from autonomous_controller.overworld_menu import OverworldMenu
 from memory_state.battle_constants import Move, StatusCondition
-from memory_state.pokemon_constants import Pokemon
+from memory_state.battle_data import effectiveness, move_info
+from memory_state.pokemon_constants import Pokemon, PokemonType
 from memory_state.sprite_names import object_name
 
 _ARGUMENTS = {
@@ -115,8 +116,30 @@ class AgentInterface:
             "max_hp": read(base + 15) * 256 + read(base + 16),
             "level": read(base + 14),
             "status": StatusCondition(read(base + 4)).get_status_name(),
+            "types": list(dict.fromkeys(name(PokemonType, read(base + i)) for i in (5, 6))),
+            "stats": {
+                stat: read(base + offset) * 256 + read(base + offset + 1)
+                for stat, offset in (
+                    ("attack", 17),
+                    ("defense", 19),
+                    ("speed", 21),
+                    ("special", 23),
+                )
+            },
+            "stat_stages": {
+                stat: value - 7 if 1 <= (value := read(stage_base + i)) <= 13 else None
+                for stage_base in [0xCD1A if base == 0xD014 else 0xCD2E]
+                for i, stat in enumerate(
+                    ("attack", "defense", "speed", "special", "accuracy", "evasion")
+                )
+            },
             "moves": [
-                {"index": i, "name": name(Move, read(base + 8 + i)), "pp": read(base + 25 + i)}
+                {
+                    "index": i,
+                    "name": name(Move, read(base + 8 + i)),
+                    "pp": read(base + 25 + i),
+                    **move_info(name(Move, read(base + 8 + i))),
+                }
                 for i in range(4)
                 if read(base + 8 + i)
             ],
@@ -189,14 +212,34 @@ class AgentInterface:
                     "max_hp": maximum,
                     "status": member["status"],
                     "types": [t for t in (member["type1"], member["type2"]) if t],
+                    "stats": {
+                        stat: self.gs.mem.read_byte(0xD16B + 44 * index + offset) * 256
+                        + self.gs.mem.read_byte(0xD16B + 44 * index + offset + 1)
+                        for stat, offset in (
+                            ("attack", 36),
+                            ("defense", 38),
+                            ("speed", 40),
+                            ("special", 42),
+                        )
+                    },
                     "moves": [
-                        {"index": i, "name": move, "pp": pp}
+                        {"index": i, "name": move, "pp": pp, **move_info(move)}
                         for i, (move, pp) in enumerate(member["moves, pp"])
                     ],
                 }
             )
+        player = self._combatant(0xD014) if in_battle else None
+        opponent = self._combatant(0xCFE5) if in_battle else None
+        if in_battle:
+            for attacker, defender in ((player, opponent), (opponent, player)):
+                for move in attacker["moves"]:
+                    move["type_multiplier"] = (
+                        effectiveness(move.get("type", "UNKNOWN_"), defender["types"])
+                        if move.get("category") != "status"
+                        else None
+                    )
         return {
-            "schema_version": 1,
+            "schema_version": 2,
             "location": location,
             "exits": self._exits(name) if name else [],
             "objects": [{**obj, "name": object_name(name, obj)} for obj in self.gs.map_objects]
@@ -219,8 +262,8 @@ class AgentInterface:
                 else ("trainer" if in_battle else None),
                 "active_party_index": self.battle.active_mon_slot() if in_battle else None,
                 "switch_options": self.battle.available_switches() if in_battle else [],
-                "player": self._combatant(0xD014) if in_battle else None,
-                "opponent": self._combatant(0xCFE5) if in_battle else None,
+                "player": player,
+                "opponent": opponent,
             },
             "menu": service_menu,
             "starter_options": starter_options,

@@ -1,10 +1,12 @@
 # DeepRed
 
-**A local LLM plays Pokémon Red through structured game state—without seeing the screen.**
+**LLMs play Pokémon Red without seeing the screen—through structured RAM observations and gameplay tools.**
 
 DeepRed connects a language model to a running Game Boy emulator. It reads RAM into structured observations, accepts validated gameplay actions, and translates them into button presses. The model chooses destinations, a starter, battle moves, and supported interactions; deterministic controllers handle walking, menus, and interruptions.
 
-Built for the fun of watching an LLM play, and to explore the engineering needed to make model decisions work in a stateful environment. **Working local prototype: early-game journeys and individual gameplay flows are verified. Full-game autonomous completion is not claimed.**
+Built to expose gameplay through structured observations and reusable controllers. The demonstrated contribution is the control framework: memory decoding, validated actions, interruptible routing, and battle/menu execution. **Working local prototype: early-game journeys and individual gameplay flows are verified. Full-game autonomous completion is not claimed.**
+
+The model makes gameplay decisions; the controller framework executes them. Ollama supports local inference, and an optional Gemini adapter supports cloud inference. Controlled comparisons cover [starter move selection](docs/EVALUATION.md) and [fight/switch/heal decisions](docs/TACTICAL_EVALUATION.md), with saved checkpoints, shared observations and scripted/random baselines. These establish working policy integration and measurable behavior; they have not demonstrated a general LLM advantage over a scripted policy.
 
 Python 3.11 · PyBoy · Ollama · A* / graph search · pytest · Ruff · uv
 
@@ -22,6 +24,54 @@ The optional **`--auto-flee` policy is enabled in this recording**. It attempts 
 
 The matching recorded run reached Viridian City with **16 model calls**: one destination request, one starter choice, and 14 battle decisions. Another **26 dialogue advances, five travel resumes, and four escape attempts** required no model calls. These are results from one run, not a success-rate benchmark or a guarantee for other models and saves. Arrival was checked against game state rather than accepted from a model's claim.
 
+## Policy comparison
+
+### Starter battles: move selection
+
+Each policy selected moves from the same six first-rival-battle checkpoints, using
+the same observations, controller and budgets. No auto-flee or RAM edits were used.
+
+| Policy | Wins / battles | Model calls |
+| --- | --- | --- |
+| Gemini 3.5 Flash Lite | 5 / 6 | 43 |
+| Greedy power × accuracy | 5 / 6 | 0 |
+| Random usable move | 2 / 6 | 0 |
+
+Gemini chose the **same move sequences as the greedy policy in every case**.
+There were no API/controller errors. This small pilot covers all three starters
+with two setup timings each, from one starting save; it is not a general battle
+benchmark or evidence of statistical significance. See the [protocol and paired
+results](docs/EVALUATION.md) and [machine-readable evidence](evaluation/results/starter-pilot.json).
+
+### Tactical scenarios: fighting, switching and healing
+
+The expanded evaluator offers the same legal attacks, switches and HP medicines
+to every policy, alongside RAM-derived types, effective stats, stat stages and
+bundled Gen I move facts. Four naturally obtained checkpoints cover type choice,
+a reserve Pokémon in battle, low HP and a forced switch. Each policy reloads the
+same checkpoint; compulsory dialogue advances automatically, with no auto-flee
+or RAM edits used to prepare or run these scenarios.
+
+| Policy | Wins / scenarios | Total decisions | Potions used | Model calls |
+| --- | --- | --- | --- | --- |
+| Gemini 3.5 Flash Lite | 4 / 4 | 8 | 0 | 8 |
+| Scripted damage/heal/switch policy | 4 / 4 | 8 | 1 | 0 |
+| Random legal action | 4 / 4 | 28 | 4 | 0 |
+
+Counts sum four separate replays per policy. All policies avoided additional
+faints; no API, invalid-action or controller errors occurred. Gemini selected
+Ember in the type-choice case and switched to Charmander before attacking in the
+low-HP and forced-switch cases. Its eight calls used **22,271 input tokens and
+154 output tokens**. It used the same total decisions as the script and one fewer
+Potion in this sample.
+
+**This is a development smoke test, not four independent trials.** The checkpoints
+are successive states from one level-3 Caterpie encounter, with a level-11
+Charmander available. All policies won, so this does not establish a win-rate or
+general strategy advantage. The starter pilot and tactical results use different
+observation versions and remain separate. See the [setup, per-case results and
+limits](docs/TACTICAL_EVALUATION.md) and [machine-readable evidence](evaluation/results/tactical-smoke.json).
+
 ## Engineering highlights
 
 - **A shared action interface:** `observe()`, `action_schema()`, and `execute()` serve both the LLM runner and a human CLI. Arguments and current game state are checked before controller execution.
@@ -29,10 +79,11 @@ The matching recorded run reached Viridian City with **16 model calls**: one des
 - **Interruptible execution:** a destination request can span multiple maps, pause for starter selection or combat, and resume afterward. Movement is checked against actual emulator state; bounded recovery handles blocked steps and unexpected transitions.
 - **Memory and failure handling:** compact visit/dialogue history, repeated-trip rejection, frame/action budgets, and model-call limits bound failure modes. These safeguards are explicit controller behavior, not evidence that the model always reasons correctly.
 - **Inspectable runs:** JSONL records prompts, responses, and outcomes. Separate model/automatic counters, token usage, checkpoints, and a live decision panel make behavior reviewable.
+- **Battle context from RAM:** types, effective stats, stat stages and PP are paired with bundled Gen I move facts. A separate [tactical evaluator](docs/TACTICAL_EVALUATION.md) compares fight, switch and healing choices using the same controller and legal actions for every policy.
 
 ```mermaid
 flowchart LR
-    LLM[Local model via Ollama] -->|JSON action| API[Validated action interface]
+    LLM[Model via Ollama or Gemini] -->|JSON action| API[Validated action interface]
     Human[Human CLI] --> API
     API --> Control[Navigation / battle / menu controllers]
     Control -->|Button inputs| Game[PyBoy]
@@ -71,7 +122,7 @@ ollama pull gemma3:4b
 
 Omit `--auto-flee` to leave wild-battle choices to the model. Defaults are **Gemma 3 4B**, a visible game/decision window, **30 model calls**, and the goal **“Reach VIRIDIAN_CITY.”** Arrival outside battle/dialogue stops the run. The default checkpoint path, `saves/in-room-start.state`, is a local convenience; a fresh clone should use the explicit `--save` path above.
 
-**Ollama is the only implemented model adapter.** Use `--model` for another installed model or `--url` for another Ollama server. The action interface can support more adapters, but arbitrary providers are not plug-and-play today.
+**Ollama remains the default.** Use `--model` for another installed model or `--url` for another Ollama server. For cloud inference, set `GEMINI_API_KEY` locally and run `uv run python -X utf8 main.py --provider gemini --save Pokemon_Red/Red.gb.state --max-calls 3`. Gemini defaults to `gemini-3.5-flash-lite`, with requests spaced at least five seconds apart. There are no automatic retries or provider/model fallbacks. See [Gemini setup and quota limits](docs/USAGE.md#gemini-cloud-inference).
 
 Press **Space** in the focused game window to toggle normal/unlimited emulation speed. The game pauses during inference; faster emulation does not accelerate the model. Close the window or press Ctrl+C to stop. The final frame stays open after completion.
 
@@ -111,7 +162,7 @@ uv run ruff format --check .
 uv run pytest -m "not integration and not source_data"
 ```
 
-The last command exercises tests without game assets. `uv run pytest` also runs available emulator tests; missing local fixtures are skipped. Some integration branches deliberately seed RAM to isolate menu behavior, while others replay saved gameplay. Normal controller execution uses game inputs. The optional source-data parity check needs the pinned upstream checkout; **running DeepRed does not**. See [testing details](docs/USAGE.md#testing) and [data documentation](game_data/README.md).
+The last command exercises tests without game assets. `uv run pytest` also runs available emulator tests; missing local fixtures are skipped. Public [fixture-generation scripts](docs/FIXTURES.md) recreate the integration and tactical save states from your own ROM and fresh bedroom checkpoint, without model calls or RAM edits. Some integration branches deliberately seed RAM in memory to isolate menu behavior; those edits are not part of fixture generation or normal gameplay. The optional source-data parity check needs the pinned upstream checkout; **running DeepRed does not**. See [testing details](docs/USAGE.md#testing) and [data documentation](game_data/README.md).
 
 ## Game assets and deployment
 
@@ -120,5 +171,11 @@ This repository distributes the controller and navigation bundle, **not the ROM,
 There is no hosted playable demo in this release: it runs locally with user-supplied assets. The recorded video lets reviewers see the system without setting up the game. Browser deployment would require additional engineering and an appropriate asset-handling design; it is not a completed feature.
 
 Pokémon and related game content belong to their respective owners. DeepRed is an independent fan project, unaffiliated with Nintendo, Game Freak, or The Pokémon Company. Navigation data is derived from a pinned [pret/pokered](https://github.com/pret/pokered) revision, with provenance recorded in [game_data/README.md](game_data/README.md).
+
+## Acknowledgements
+
+DeepRed's memory-decoding foundation was adapted from David Hershey's [ClaudePlaysPokemonStarter](https://github.com/davidhershey/ClaudePlaysPokemonStarter), particularly its `agent/memory_reader.py`. The game enums, memory layouts, text decoding, and state-reading routines were subsequently split and modified in `memory_state/`. These foundations are credited to the starter project; they are not claimed as original DeepRed work.
+
+DeepRed builds on that foundation with its controller framework, bundled terrain routing, validated action interface, human CLI, and Ollama runner. The starter checkout is not a runtime dependency.
 
 Built with [PyBoy](https://github.com/Baekalfen/PyBoy) and [Ollama](https://ollama.com/).

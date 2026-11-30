@@ -1,4 +1,4 @@
-# Pokemon Red navigation data
+# Pokemon Red reference data
 
 [Project overview](../README.md) · [Navigation design](../NAVIGATION.md) · [Usage and testing](../docs/USAGE.md)
 
@@ -37,6 +37,35 @@ present. Normal operation never imports `tools/import_terrain.py` or runs Git.
 its standalone JSON output is no longer used by the runtime. Controller and
 terrain constructors accept an optional bundle path rather than a source-repo
 or standalone-graph path.
+
+## Battle reference
+
+`battle.json` contains the 165 Gen I moves (numeric ID, type, power, nominal
+accuracy, base PP, physical/special/status category and effect identifier) and
+non-neutral type matchups. It uses the same pinned source revision above.
+`memory_state/battle_data.py` validates its schema and payload digest, and serves
+read-only facts to observations and policy comparisons. No checkout or network
+request is needed at runtime.
+
+The sources are [moves.asm](https://github.com/pret/pokered/blob/e82e0ead5066c006ce43a8a4b3a5b7285a037143/data/moves/moves.asm)
+and [type_matchups.asm](https://github.com/pret/pokered/blob/e82e0ead5066c006ce43a8a4b3a5b7285a037143/data/types/type_matchups.asm).
+To regenerate, save those two files from that revision locally, then run:
+
+```powershell
+uv run python -m tools.export_battle_data --moves status/battle-reference/moves.asm --matchups status/battle-reference/type_matchups.asm
+```
+
+The exporter checks both source hashes before parsing; Windows line endings are
+normalized. `--output status/battle-candidate.json` permits a comparison without
+replacing the bundle. Source hashes and the payload digest are recorded in the
+output. Upstream's `PSYCHIC_M` move name is normalized to the application's
+`PSYCHIC`; move IDs remain unchanged.
+
+These are **Gen I** facts, including Normal-type Gust and the game's Ghost/Psychic
+interaction. Categories follow the original type-based physical/special split.
+Nominal accuracy is not an exact hit probability, and power alone does not model
+fixed damage, multi-hit moves or other special effects. This reference is not a
+complete damage simulator.
 
 ## Preserved limitations
 

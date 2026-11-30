@@ -55,6 +55,8 @@ def main():
     validate_rom(ROOT / "Pokemon_Red/Red.gb")
     game = PyBoy(str(ROOT / "Pokemon_Red/Red.gb"), window="null", sound_emulated=False)
     game.set_emulation_speed(0)
+    output_dir = ROOT / "status/navigation-regression"
+    output_dir.mkdir(parents=True, exist_ok=True)
     p = FrameBudget(game)
     try:
         with open(ROOT / args.state, "rb") as f:
@@ -88,13 +90,13 @@ def main():
                 if arrived:
                     break
             if not arrived:
-                p.screen.image.save(str(ROOT / "scratch/navigation_failure.png"))
+                p.screen.image.save(str(output_dir / "navigation_failure.png"))
                 raise AssertionError(f"Failed to reach {goal}")
             print("REACHED", goal, "frames", p.frames, "stats", controller.nav_stats, flush=True)
             if args.expect_blocked:
                 raise AssertionError(f"Expected a story gate before {goal}")
             if args.checkpoint:
-                with open(ROOT / f"scratch/reached_{goal}.state", "wb") as f:
+                with open(output_dir / f"reached_{goal}.state", "wb") as f:
                     p.save_state(f)
         print("PASS", args.goals, flush=True)
     finally:

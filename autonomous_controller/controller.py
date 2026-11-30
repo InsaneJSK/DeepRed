@@ -150,6 +150,16 @@ class AutonomousController(NavCore, NavAstar, HopExecutor):
                 return False
             _, direction, position = min(candidates)
             if not self.navigate_to_tile(*position, max_steps=100, forbidden_tiles=forbidden):
+                current = target()
+                if (
+                    self._map_id() == origin
+                    and current is not None
+                    and current["picture_id"] == initial["picture_id"]
+                    and (current["x"], current["y"]) != (obj["x"], obj["y"])
+                ):
+                    # The target can move into the planned approach square. Replan
+                    # within the existing three-attempt budget, using its new position.
+                    continue
                 self.last_error = f"Could not approach target: {self.last_nav_reason}"
                 return False
             current = target()

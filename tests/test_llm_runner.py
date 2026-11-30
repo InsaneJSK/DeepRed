@@ -250,14 +250,14 @@ def test_ollama_request_contract(monkeypatch):
     assert payload["format"] == {"oneOf": []}
     assert transport.call_count == 1
 
-    from ai_demo import build_parser
+    from ai_demo import build_parser, make_client
     from autonomous_controller.presentation import DecisionWindow, PresentedSession, decision_text
 
     defaults = build_parser().parse_args([])
     assert not defaults.headless and defaults.overlay
     assert not defaults.auto_flee
     assert build_parser().parse_args(["--auto-flee"]).auto_flee
-    assert defaults.model == "gemma3:4b" and defaults.max_calls == 30
+    assert make_client(defaults).model == "gemma3:4b" and defaults.max_calls == 30
     assert not hasattr(defaults, "goal")
     assert defaults.stop_at == "VIRIDIAN_CITY"
     assert build_parser().parse_args(["--no-stop-at"]).stop_at is None

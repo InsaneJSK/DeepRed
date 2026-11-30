@@ -1,8 +1,7 @@
-"""Run a local Ollama model against the same actions used by the human demo."""
+"""Run an Ollama or Gemini model against the same actions used by the human demo."""
 
 import argparse
 import json
-import time
 from datetime import datetime
 from pathlib import Path
 from queue import Empty, Queue
@@ -13,6 +12,7 @@ from pyboy.utils import WindowEvent
 from autonomous_controller.agent_interface import AgentInterface
 from autonomous_controller.emulator_session import open_emulator
 from autonomous_controller.game_data import validate_rom
+from autonomous_controller.gemini_client import DEFAULT_MODEL, GeminiClient
 from autonomous_controller.llm_runner import PLAY_INSTRUCTION, OllamaClient, run_agent
 from autonomous_controller.presentation import DecisionWindow, PresentedSession
 from demo import ROOT, save_checkpoint
@@ -68,8 +68,17 @@ def build_parser():
         const=None,
         help="Disable the local arrival stop",
     )
-    parser.add_argument("--model", default="gemma3:4b")
-    parser.add_argument("--url", default="http://localhost:11434")
+    parser.add_argument("--provider", choices=("ollama", "gemini"), default="ollama")
+    parser.add_argument(
+        "--model", help="Default: gemma3:4b for Ollama; " + DEFAULT_MODEL + " for Gemini"
+    )
+    parser.add_argument("--url", help="Ollama server address; not used for Gemini")
+    parser.add_argument(
+        "--request-interval",
+        type=positive_int,
+        default=5,
+        help="Minimum seconds between Gemini requests (default 5)",
+    )
     parser.add_argument("--save", type=Path, default=ROOT / "saves/in-room-start.state")
     parser.add_argument("--rom", type=Path, default=ROOT / "Pokemon_Red/Red.gb")
     parser.add_argument("--max-calls", type=positive_int, default=30)
@@ -98,15 +107,31 @@ def build_parser():
     return parser
 
 
+def make_client(args):
+    if args.provider == "gemini":
+        if args.url or args.think:
+            raise ValueError("--url and --think are Ollama-only options")
+        return GeminiClient(
+            args.model or DEFAULT_MODEL, timeout=args.timeout, interval=args.request_interval
+        )
+    return OllamaClient(
+        args.model or "gemma3:4b", args.url or "http://localhost:11434", args.timeout, args.think
+    )
+
+
 def main(argv=None):
     parser = build_parser()
     args = parser.parse_args(argv)
+    try:
+        client = make_client(args)
+    except ValueError as error:
+        parser.error(str(error))
+    args.model = client.model
     validate_rom(args.rom)
-    client = OllamaClient(args.model, args.url, args.timeout, args.think)
     directory = ROOT / "status/llm-runs" / datetime.now().strftime("%Y%m%d-%H%M%S-%f")
     with args.save.open("rb") as saved:
         directory.mkdir(parents=True)
-        print(f"DeepRed | {args.model} | {PLAY_INSTRUCTION}", flush=True)
+        print(f"DeepRed | {args.provider}: {args.model} | {PLAY_INSTRUCTION}", flush=True)
         with open_emulator(
             args.rom,
             window="null" if args.headless or args.overlay else "SDL2",

@@ -10,11 +10,13 @@ After the README setup:
 uv run python -X utf8 main.py --save Pokemon_Red/Red.gb.state
 ```
 
-`main.py` launches `ai_demo.py`; both expose the same options. Inference uses Ollama, defaulting to `http://localhost:11434`. The game pauses while waiting for a response. The Tk/Pillow display is for viewers and is not sent to the model.
+`main.py` launches `ai_demo.py`; both expose the same options. Inference defaults to Ollama at `http://localhost:11434`, with an optional Gemini cloud adapter. The game pauses while waiting for a response. The Tk/Pillow display is for viewers and is not sent to the model.
 
 | Option | Effect |
 | --- | --- |
+| `--provider ollama` / `--provider gemini` | Select local or cloud inference; Ollama remains the default |
 | `--model gemma3:4b` | Select an installed Ollama model; this is the CLI default |
+| `--request-interval 5` | Minimum seconds between Gemini request starts; default 5 |
 | `--url http://localhost:11434` | Ollama server address |
 | `--save PATH` / `--rom PATH` | Override local checkpoint / ROM paths |
 | `--auto-flee` | Up to two automatic escape attempts per wild encounter; off by default |
@@ -30,6 +32,22 @@ uv run python -X utf8 main.py --save Pokemon_Red/Red.gb.state
 The goal is currently fixed in `PLAY_INSTRUCTION` and `SYSTEM_PROMPT` in [llm_runner.py](../autonomous_controller/llm_runner.py). It explicitly directs travel to Viridian City. Changing `--stop-at` changes the arrival check, not the model's goal. Keep the goal and finish guidance consistent if editing the prompt. Restart the demo to load changes.
 
 `--auto-flee` runs only on actionable wild-battle turns. Trainer battles, tutorials, forced switches and other menus remain outside that policy. After two attempts in an encounter that remains active, the model receives control and the attempt history. Counters reset when a returned observation shows combat has ended. “Auto: attempt escape” and **AUTO POLICY** distinguish controller decisions from model choices.
+
+## Gemini cloud inference
+
+Create a key in [Google AI Studio](https://aistudio.google.com/) and set `GEMINI_API_KEY` in the process environment. The launcher does not read `.env` files automatically. In PowerShell 7, use a hidden prompt to avoid putting the key in command history:
+
+```powershell
+$env:GEMINI_API_KEY = Read-Host "Gemini API key" -MaskInput
+uv run python -X utf8 main.py --provider gemini --model gemini-3.5-flash-lite --save Pokemon_Red/Red.gb.state --max-calls 3
+Remove-Item Env:GEMINI_API_KEY
+```
+
+Gemini uses the same observations, action validation and controller as Ollama. It sends text/JSON game state to Google, not screenshots, ROMs or save files. Credentials are sent in an HTTPS header to Google's fixed API endpoint, not stored in run logs. `--url` and `--think` are Ollama-only options. The adapter uses Gemini JSON structured output and preserves returned model-version and token-usage metadata; output counts include thinking tokens when reported.
+
+The five-second request interval is pacing, not a daily quota manager. `--max-calls` bounds attempts per run, not across multiple runs or other clients. HTTP 429 stops the run with a model error; there is no hidden retry, automatic model substitution or paid fallback. A local checkpoint is saved by the launcher on exit; resuming it starts a new run without previous model memory.
+
+Free access depends on the selected model and your account. The application cannot determine whether your Google project has billing enabled: use a free-tier project for a zero-cost experiment. Check [current pricing](https://ai.google.dev/gemini-api/docs/pricing) and your [active quotas](https://ai.google.dev/gemini-api/docs/rate-limits). Free-tier content may be used to improve Google's products. A successful transport or gameplay pilot does not establish superiority over a scripted policy. The separate [starter-battle comparison](EVALUATION.md) matched the greedy baseline rather than improving on it.
 
 ## Human CLI
 
@@ -58,6 +76,33 @@ The game pauses while you type. `--auto-advance` handles compulsory text but sto
 
 Move, party, bag and menu indices start at zero. NPC slots use their printed numbers. Shared sprites get role labels rather than invented identities. Interaction can approach NPCs across supported counters.
 
+## Battle observations
+
+`AgentInterface.observe()` now returns `schema_version: 2`. Actions and their
+arguments are unchanged. In addition to HP, level, status, PP and battle kind,
+the shared JSON observation includes:
+
+- Both active combatants' Gen I types, Attack, Defense, Speed and Special.
+- Stat stages from −6 to +6, including accuracy and evasion; an invalid RAM value
+  is reported as `null` rather than interpreted as a real stage.
+- Move type, power, nominal accuracy, base PP, category and effect identifier.
+  Damaging moves on active combatants also include a type multiplier against the
+  current opponent; status moves use `null` for this field.
+- Party members' types, stored stats and move facts for evaluating switches.
+
+Live combatant stats already reflect battle stat changes: **do not multiply them
+by their stages again**. Reserve party stats are stored values, not a prediction
+of their effective stats after switching in. Both sides' active move lists come
+from RAM; this is more information than a human necessarily knows before seeing
+an opponent's moves. All evaluated policies receive the same information.
+Observation reads do not advance the emulator or modify RAM.
+
+The bundled [Gen I reference](../game_data/README.md#battle-reference) supplies
+static facts; live HP, PP, stages and stats still come from the emulator. This
+does not implement a full battle simulator. See the
+[fight/switch/heal comparison](TACTICAL_EVALUATION.md) for its narrower supported
+action set and measurement limits.
+
 ## Saves and logs
 
 Manual `/save` refuses to overwrite an existing file. Load checkpoints with `--save` in either runner. Saves preserve emulator state, including menus and battles, but not model memory, pending navigation destinations, or run options. The next run replans from its observation.
@@ -69,7 +114,7 @@ AI runs create an ignored `status/llm-runs/<timestamp>/` directory:
 - `summary.json`: model calls by decision type, automatic action counts, token usage and timings. On interruption, consult the summary event in `events.jsonl`.
 - `checkpoint-*.state`: checkpoints every ten actions and on exit.
 
-Counts include failed requests, invalid responses and model `finish` responses. Automatic actions do not count as model calls. Token usage is reported by Ollama; missing usage is tracked separately. There are no hidden HTTP retries. Edited video duration is not an inference benchmark.
+Counts include failed requests, invalid responses and model `finish` responses. Automatic actions do not count as model calls. Token usage is reported by the provider; missing usage is tracked separately. There are no hidden HTTP retries. Edited video duration is not an inference benchmark.
 
 ## Memory, limits and result meanings
 
@@ -97,15 +142,22 @@ uv run pytest -m "not integration and not source_data"
 
 Tests group related behavior and use subtests for variants. They cover action validation, routing, move/menu selection, memory and repetition limits, shutdown, transport, and automatic policies. Real-emulator tests check effects such as PP consumption and battle termination rather than merely trusting controller return values. Some menu fixtures deliberately modify in-memory test state to isolate switching, items and capture; they do not overwrite player saves.
 
-The optional escape regression uses `saves/wild-escape.state`, a known wild-battle checkpoint that allows escape within two attempts. Set `DEEPRED_WILD_STATES` to multiple such paths separated by `;` on Windows to replay additional fixtures. Missing game assets cause integration tests to skip. The `source_data` marker checks importer parity when the pinned source checkout is present; it is not a runtime requirement.
+Use the public [fixture generator](FIXTURES.md) to create the bedroom, rival-battle
+and wild-escape snapshots from your own starting save. Set `DEEPRED_FIXTURES` to
+its output directory for pytest; the default remains `saves/`. `DEEPRED_ROM`
+selects a ROM outside the default path. The escape fixture is verified to allow
+escape within two attempts. `DEEPRED_WILD_STATES` can override it with multiple
+paths separated by `;` on Windows. Missing game assets cause integration tests
+to skip. The `source_data` marker checks importer parity when the pinned source
+checkout is present; it is not a runtime requirement.
 
 The scripted route diagnostic is separate from the LLM runner:
 
 ```powershell
-uv run python -X utf8 scratch/navigation_regression.py --state saves/in-room-start.state --goals ROUTE_1 VIRIDIAN_CITY
+uv run python -X utf8 scripts/navigation_regression.py --state saves/in-room-start.state --goals ROUTE_1 VIRIDIAN_CITY
 ```
 
-It uses a fixed battle policy, so it is a controller regression, not an AI performance test. `--checkpoint` writes ignored intermediate states under `scratch/`.
+It uses a fixed battle policy, so it is a controller regression, not an AI performance test. `--checkpoint` writes ignored intermediate states under `status/navigation-regression/`.
 
 ## Troubleshooting
 
@@ -115,7 +167,7 @@ It uses a fixed battle policy, so it is a controller regression, not an AI perfo
 | ROM checksum mismatch | Supply the supported revision; RAM addresses and terrain are revision-specific. |
 | Ollama connection/model error | Start Ollama, pull the selected model, and check `--url` / `--model`. |
 | Tk display unavailable | Use `--no-overlay` for SDL2 or `--headless` for no window. |
-| Wait at startup | The current visible launcher has a 10-second recording delay before play begins. |
+| Gemini HTTP 429 | Quota or rate limit reached; check AI Studio and resume later. |
 | Model repeats poor choices | Inspect the trace. Safeguards bound loops but cannot guarantee good decisions. |
 | Auto-flee returns to fighting | Its two attempts were used without combat ending; the model now controls the encounter. |
 | Window remains after arrival | The final frame is intentionally retained; close the window. |

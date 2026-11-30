@@ -1,0 +1,523 @@
+{
+  "date": "2026-11-30",
+  "scope": "Six paired first-rival-battle checkpoints, one rollout per policy; no general superiority claim.",
+  "configuration": {
+    "protocol": "starter-moves-v1",
+    "model": "gemini-3.5-flash-lite",
+    "split": "evaluation",
+    "manifest_sha256": "f90f469bf80e56ee811df92ae89d33e7ffc56ecedb75133e80d686b8b81f89ef",
+    "seed": 20261130,
+    "max_decisions": 20,
+    "max_actions": 80,
+    "frame_limit": 60000,
+    "max_calls": 100,
+    "prompt": "Win this Pokemon Red (Generation I) starter-versus-rival battle.\nChoose one of legal_actions as JSON, with no prose. Prefer winning, then fewer\nturns and more remaining HP. You control move selection only: no items, switching,\nrunning, navigation or finish action. Mandatory text advances automatically.\nThe same observations and move_reference are available to every policy. All\ndamaging moves in this experiment are Normal and neutral against these starters.\nUse current HP, PP, move effects and recent outcomes to choose your next move.\n",
+    "code_sha256": {
+      "evaluation/battle.py": "0f14e0f957d80302cd1404b4a4fa6ac7c31e46f0396e420248248cc041385d9b",
+      "scripts/battle_eval.py": "3c8a33c36f82562b84ac9d80f2a2e6f9b12df9709bd0a46010f802d94d1f4b1b",
+      "autonomous_controller/agent_interface.py": "0ad7c1fa19ac0e10ff81bb95a1fb4ec1182f642a563cf983ab3fc5ce2797f648",
+      "autonomous_controller/battle_controller.py": "d27895b5bf0a04192ebdaf7cf7be40938ee1f9d43b82d95ccc1644429db36766",
+      "autonomous_controller/gemini_client.py": "13f09aa64e40f9576eb3f5b01e5efc1d059ef1024e91f14f4b00e99316a08ef0"
+    }
+  },
+  "python": "3.11.9",
+  "pyboy": "2.7.0",
+  "model_versions": [
+    "gemini-3.5-flash-lite"
+  ],
+  "source_save_sha256": "a666bb27c9a50e33cdc8ae055c75ec28ffacf31c982c7d97cc387b58e59bbfb0",
+  "summary": {
+    "gemini": {
+      "episodes": 6,
+      "outcomes": {
+        "loss": 1,
+        "win": 5
+      },
+      "resolved_battles": 6,
+      "win_rate_all_attempts": 0.8333333333333334,
+      "win_rate_resolved": 0.8333333333333334,
+      "mean_decisions_on_wins": 7.4,
+      "model_calls": 43,
+      "prompt_tokens": 62048,
+      "output_tokens": 746
+    },
+    "greedy": {
+      "episodes": 6,
+      "outcomes": {
+        "loss": 1,
+        "win": 5
+      },
+      "resolved_battles": 6,
+      "win_rate_all_attempts": 0.8333333333333334,
+      "win_rate_resolved": 0.8333333333333334,
+      "mean_decisions_on_wins": 7.4,
+      "model_calls": 0,
+      "prompt_tokens": 0,
+      "output_tokens": 0
+    },
+    "random": {
+      "episodes": 6,
+      "outcomes": {
+        "loss": 4,
+        "win": 2
+      },
+      "resolved_battles": 6,
+      "win_rate_all_attempts": 0.3333333333333333,
+      "win_rate_resolved": 0.3333333333333333,
+      "mean_decisions_on_wins": 7.0,
+      "model_calls": 0,
+      "prompt_tokens": 0,
+      "output_tokens": 0
+    }
+  },
+  "paired_cases": [
+    {
+      "case": "evaluation-bulbasaur-37",
+      "checkpoint_sha256": "915e2971181a58a1ad82fb242014df9ed8e95bf722bc3620c022d05eb6a48b06",
+      "policies": {
+        "greedy": {
+          "outcome": "loss",
+          "decisions": 6,
+          "model_calls": 0,
+          "frames": 3014,
+          "final_battle": {
+            "player_hp": 0,
+            "opponent_hp": 2
+          },
+          "prompt_tokens": 0,
+          "output_tokens": 0,
+          "inference_seconds": 0.0,
+          "move_indices": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "random": {
+          "outcome": "loss",
+          "decisions": 6,
+          "model_calls": 0,
+          "frames": 3273,
+          "final_battle": {
+            "player_hp": 0,
+            "opponent_hp": 13
+          },
+          "prompt_tokens": 0,
+          "output_tokens": 0,
+          "inference_seconds": 0.0,
+          "move_indices": [
+            0,
+            1,
+            1,
+            1,
+            0,
+            1
+          ]
+        },
+        "gemini": {
+          "outcome": "loss",
+          "decisions": 6,
+          "model_calls": 6,
+          "frames": 3014,
+          "final_battle": {
+            "player_hp": 0,
+            "opponent_hp": 2
+          },
+          "prompt_tokens": 8125,
+          "output_tokens": 102,
+          "inference_seconds": 24.892000000003463,
+          "move_indices": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "gemini_matches_greedy_moves": true
+    },
+    {
+      "case": "evaluation-bulbasaur-113",
+      "checkpoint_sha256": "0519fa52a9459b5a6b72fc33696d4f05263f3186379eb2c1bc60b5398021fadd",
+      "policies": {
+        "greedy": {
+          "outcome": "win",
+          "decisions": 6,
+          "model_calls": 0,
+          "frames": 4059,
+          "final_battle": {
+            "player_hp": 11,
+            "opponent_hp": 0
+          },
+          "prompt_tokens": 0,
+          "output_tokens": 0,
+          "inference_seconds": 0.0,
+          "move_indices": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "random": {
+          "outcome": "loss",
+          "decisions": 9,
+          "model_calls": 0,
+          "frames": 4963,
+          "final_battle": {
+            "player_hp": 0,
+            "opponent_hp": 2
+          },
+          "prompt_tokens": 0,
+          "output_tokens": 0,
+          "inference_seconds": 0.0,
+          "move_indices": [
+            1,
+            0,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "gemini": {
+          "outcome": "win",
+          "decisions": 6,
+          "model_calls": 6,
+          "frames": 4059,
+          "final_battle": {
+            "player_hp": 11,
+            "opponent_hp": 0
+          },
+          "prompt_tokens": 8125,
+          "output_tokens": 102,
+          "inference_seconds": 28.68800000000192,
+          "move_indices": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "gemini_matches_greedy_moves": true
+    },
+    {
+      "case": "evaluation-charmander-37",
+      "checkpoint_sha256": "b4460ab82de576ed88c0a2a3bd9bcd1fcb1d9eff932d914b779af1b19391bad0",
+      "policies": {
+        "greedy": {
+          "outcome": "win",
+          "decisions": 7,
+          "model_calls": 0,
+          "frames": 4334,
+          "final_battle": {
+            "player_hp": 8,
+            "opponent_hp": 0
+          },
+          "prompt_tokens": 0,
+          "output_tokens": 0,
+          "inference_seconds": 0.0,
+          "move_indices": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "random": {
+          "outcome": "win",
+          "decisions": 7,
+          "model_calls": 0,
+          "frames": 4375,
+          "final_battle": {
+            "player_hp": 3,
+            "opponent_hp": 0
+          },
+          "prompt_tokens": 0,
+          "output_tokens": 0,
+          "inference_seconds": 0.0,
+          "move_indices": [
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "gemini": {
+          "outcome": "win",
+          "decisions": 7,
+          "model_calls": 7,
+          "frames": 4334,
+          "final_battle": {
+            "player_hp": 8,
+            "opponent_hp": 0
+          },
+          "prompt_tokens": 10059,
+          "output_tokens": 128,
+          "inference_seconds": 32.064000000002125,
+          "move_indices": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "gemini_matches_greedy_moves": true
+    },
+    {
+      "case": "evaluation-charmander-113",
+      "checkpoint_sha256": "6a38f7221832a41f266c7e490a883119337699dcf3f58359f905fd3098a71135",
+      "policies": {
+        "greedy": {
+          "outcome": "win",
+          "decisions": 6,
+          "model_calls": 0,
+          "frames": 3942,
+          "final_battle": {
+            "player_hp": 20,
+            "opponent_hp": 0
+          },
+          "prompt_tokens": 0,
+          "output_tokens": 0,
+          "inference_seconds": 0.0,
+          "move_indices": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "random": {
+          "outcome": "win",
+          "decisions": 7,
+          "model_calls": 0,
+          "frames": 4602,
+          "final_battle": {
+            "player_hp": 7,
+            "opponent_hp": 0
+          },
+          "prompt_tokens": 0,
+          "output_tokens": 0,
+          "inference_seconds": 0.0,
+          "move_indices": [
+            0,
+            0,
+            1,
+            0,
+            0,
+            1,
+            0
+          ]
+        },
+        "gemini": {
+          "outcome": "win",
+          "decisions": 6,
+          "model_calls": 6,
+          "frames": 3942,
+          "final_battle": {
+            "player_hp": 20,
+            "opponent_hp": 0
+          },
+          "prompt_tokens": 8245,
+          "output_tokens": 114,
+          "inference_seconds": 28.312000000001717,
+          "move_indices": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "gemini_matches_greedy_moves": true
+    },
+    {
+      "case": "evaluation-squirtle-37",
+      "checkpoint_sha256": "4c82733d8d96509166790b437ba48f434683b19fb36877b3424269d2c573ad64",
+      "policies": {
+        "greedy": {
+          "outcome": "win",
+          "decisions": 7,
+          "model_calls": 0,
+          "frames": 3993,
+          "final_battle": {
+            "player_hp": 11,
+            "opponent_hp": 0
+          },
+          "prompt_tokens": 0,
+          "output_tokens": 0,
+          "inference_seconds": 0.0,
+          "move_indices": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "random": {
+          "outcome": "loss",
+          "decisions": 14,
+          "model_calls": 0,
+          "frames": 7374,
+          "final_battle": {
+            "player_hp": 0,
+            "opponent_hp": 4
+          },
+          "prompt_tokens": 0,
+          "output_tokens": 0,
+          "inference_seconds": 0.0,
+          "move_indices": [
+            1,
+            1,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            1,
+            1,
+            1
+          ]
+        },
+        "gemini": {
+          "outcome": "win",
+          "decisions": 7,
+          "model_calls": 7,
+          "frames": 3993,
+          "final_battle": {
+            "player_hp": 11,
+            "opponent_hp": 0
+          },
+          "prompt_tokens": 10108,
+          "output_tokens": 110,
+          "inference_seconds": 32.248999999999796,
+          "move_indices": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "gemini_matches_greedy_moves": true
+    },
+    {
+      "case": "evaluation-squirtle-113",
+      "checkpoint_sha256": "c7cf9704d532bde394810b039604cd9f5774b8e909a0c88b5182d1458c537705",
+      "policies": {
+        "greedy": {
+          "outcome": "win",
+          "decisions": 11,
+          "model_calls": 0,
+          "frames": 6191,
+          "final_battle": {
+            "player_hp": 2,
+            "opponent_hp": 0
+          },
+          "prompt_tokens": 0,
+          "output_tokens": 0,
+          "inference_seconds": 0.0,
+          "move_indices": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "random": {
+          "outcome": "loss",
+          "decisions": 7,
+          "model_calls": 0,
+          "frames": 3419,
+          "final_battle": {
+            "player_hp": 0,
+            "opponent_hp": 7
+          },
+          "prompt_tokens": 0,
+          "output_tokens": 0,
+          "inference_seconds": 0.0,
+          "move_indices": [
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0
+          ]
+        },
+        "gemini": {
+          "outcome": "win",
+          "decisions": 11,
+          "model_calls": 11,
+          "frames": 6191,
+          "final_battle": {
+            "player_hp": 2,
+            "opponent_hp": 0
+          },
+          "prompt_tokens": 17386,
+          "output_tokens": 190,
+          "inference_seconds": 51.04800000000614,
+          "move_indices": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "gemini_matches_greedy_moves": true
+    }
+  ]
+}

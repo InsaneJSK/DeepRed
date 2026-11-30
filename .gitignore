@@ -212,8 +212,9 @@ project-struct.py
 Pokemon_Red/
 cloned/
 saves/
-scratch/*.state
-scratch/navigation_failure.png
+scratch/
+/files.txt
+/path_cache.json
 status/
 pokered/
 

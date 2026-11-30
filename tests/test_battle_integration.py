@@ -17,16 +17,14 @@ from autonomous_controller.game_data import validate_rom
 from autonomous_controller.llm_runner import run_agent
 from memory_state.game_state import PokemonGameState
 
-ROOT = Path(__file__).resolve().parents[1]
-
 
 @pytest.mark.integration
-def test_auto_flee_exits_real_wild_encounters(subtests):
+def test_auto_flee_exits_real_wild_encounters(subtests, game_assets):
     """Use local, reproducible escape checkpoints; never mutate saved assets."""
-    rom = ROOT / "Pokemon_Red/Red.gb"
+    rom, fixtures = game_assets
     paths = [
         Path(p)
-        for p in os.environ.get("DEEPRED_WILD_STATES", str(ROOT / "saves/wild-escape.state")).split(
+        for p in os.environ.get("DEEPRED_WILD_STATES", str(fixtures / "wild-escape.state")).split(
             os.pathsep
         )
     ]
@@ -74,8 +72,9 @@ def test_auto_flee_exits_real_wild_encounters(subtests):
 
 
 @pytest.mark.integration
-def test_explicit_starter_choices(subtests):
-    rom, save = ROOT / "Pokemon_Red/Red.gb", ROOT / "saves/in-room-start.state"
+def test_explicit_starter_choices(subtests, game_assets):
+    rom, fixtures = game_assets
+    save = fixtures / "in-room-start.state"
     if not rom.exists() or not save.exists():
         pytest.skip("Local ROM and bedroom checkpoint required")
     validate_rom(rom)
@@ -133,8 +132,9 @@ class BoundedSession(EmulatorSession):
 
 
 @pytest.mark.integration
-def test_starter_nickname_and_battle_choices(subtests):
-    rom, save = ROOT / "Pokemon_Red/Red.gb", ROOT / "saves/in-room-start.state"
+def test_starter_nickname_and_battle_choices(subtests, game_assets):
+    rom, fixtures = game_assets
+    save = fixtures / "in-room-start.state"
     if not rom.is_file() or not save.is_file():
         pytest.skip("Local ROM and bedroom save required")
     validate_rom(rom)
